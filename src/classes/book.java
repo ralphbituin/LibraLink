@@ -27,11 +27,15 @@ public class book {
     public void setAvailable(boolean available) { this.available = available; }
 
     public void displayBook() {
-        System.out.println("----------------------------------------");
-        System.out.println("Book ID: " + bookId);
-        System.out.println("Title: " + title);
-        System.out.println("Author: " + author);
-        System.out.println("Category: " + category);
-        System.out.println("Status: " + (available ? "Available" : "Borrowed"));
+        System.out.println(format("Book ID", bookId));
+        System.out.println(format("Title", title));
+        System.out.println(format("Author", author));
+        System.out.println(format("Category", category));
+        System.out.println(format("Status", available ? "Available" : "Borrowed"));
+        System.out.println();
+    }
+
+    private static String format(String label, String value) {
+        return String.format("%-8s : %s", label, value);
     }
 }

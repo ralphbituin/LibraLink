@@ -45,18 +45,15 @@ public class library {
         for (book book : books) book.displayBook();
     }
 
-    public List<book> searchBooks(int searchType, String keyword) {
+    /** Searches every field: book ID, title, author, and category. */
+    public List<book> searchBooks(String keyword) {
         List<book> results = new ArrayList<>();
         String key = keyword.toLowerCase();
         for (book book : books) {
-            boolean match = false;
-            switch (searchType) {
-                case 1: match = book.getBookId().equalsIgnoreCase(keyword); break;
-                case 2: match = book.getTitle().toLowerCase().contains(key); break;
-                case 3: match = book.getAuthor().toLowerCase().contains(key); break;
-                case 4: match = book.getCategory().toLowerCase().contains(key); break;
-                default: return results;
-            }
+            boolean match = book.getBookId().equalsIgnoreCase(keyword)
+                    || book.getTitle().toLowerCase().contains(key)
+                    || book.getAuthor().toLowerCase().contains(key)
+                    || book.getCategory().toLowerCase().contains(key);
             if (match) results.add(book);
         }
         return results;
@@ -96,46 +93,48 @@ public class library {
         return transaction;
     }
 
-    public transaction returnBook(String transactionId) {
-        transaction transaction = findTransaction(transactionId);
-        if (transaction == null)
-            throw new IllegalArgumentException("Transaction not found.");
-        if (transaction.isReturned())
-            throw new IllegalStateException("This book has already been returned.");
-
-        book book = findBook(transaction.getBookId());
+    public transaction returnBook(String bookId, String userId) {
+        book book = findBook(bookId);
         if (book == null)
-            throw new IllegalStateException("The book record for this transaction no longer exists.");
+            throw new IllegalArgumentException("Book not found.");
+        if (findUser(userId) == null)
+            throw new IllegalArgumentException("Borrower not found.");
+
+        transaction transaction = findActiveTransaction(bookId, userId);
+        if (transaction == null)
+            throw new IllegalStateException("No active borrowing record found for this book and borrower.");
 
         transaction.markReturned();
         book.setAvailable(true);
         return transaction;
     }
 
-    private transaction findTransaction(String id) {
-        for (transaction transaction : transactions)
-            if (transaction.getTransactionId().equalsIgnoreCase(id)) return transaction;
+    private transaction findActiveTransaction(String bookId, String userId) {
+        for (transaction transaction : transactions) {
+            if (!transaction.isReturned()
+                    && transaction.getBookId().equalsIgnoreCase(bookId)
+                    && transaction.getUserId().equalsIgnoreCase(userId)) {
+                return transaction;
+            }
+        }
         return null;
     }
 
     public void displayTransactions() {
-        System.out.println("\n--- TRANSACTION HISTORY ---");
+        System.out.println();
+        System.out.println("========================================");
+        System.out.println("           TRANSACTION RECORDS");
+        System.out.println("========================================");
         if (transactions.isEmpty()) {
-            System.out.println("No transactions recorded.");
+            System.out.println("\nNo transactions recorded.");
             return;
         }
-        for (transaction transaction : transactions) transaction.displayTransaction();
-    }
-
-    public void displayOverdueTransactions() {
-        System.out.println("\n--- OVERDUE BOOKS ---");
-        boolean found = false;
         for (transaction transaction : transactions) {
-            if (!transaction.isReturned() && transaction.isOverdue()) {
-                transaction.displayTransaction();
-                found = true;
-            }
+            book book = findBook(transaction.getBookId());
+            user user = findUser(transaction.getUserId());
+            transaction.displayTransaction(
+                    book == null ? "(book removed)" : book.getTitle(),
+                    user == null ? "(borrower removed)" : user.getName());
         }
-        if (!found) System.out.println("There are no overdue books.");
     }
 }

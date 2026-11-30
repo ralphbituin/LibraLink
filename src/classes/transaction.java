@@ -1,9 +1,12 @@
 package src.classes;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 
 public class transaction {
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("MM/dd/yyyy");
+
     private final String transactionId;
     private final String bookId;
     private final String userId;
@@ -43,14 +46,22 @@ public class transaction {
         return isOverdue() ? ChronoUnit.DAYS.between(dueDate, comparisonDate) : 0;
     }
 
-    public void displayTransaction() {
-        System.out.println("----------------------------------------");
-        System.out.println("Transaction ID: " + transactionId);
-        System.out.println("Book ID: " + bookId);
-        System.out.println("Borrower ID: " + userId);
-        System.out.println("Borrow date: " + borrowDate);
-        System.out.println("Due date: " + dueDate);
-        System.out.println("Return date: " + (returnDate == null ? "Not yet returned" : returnDate));
-        System.out.println("Status: " + (isReturned() ? "Returned" : (isOverdue() ? "Overdue" : "Borrowed")));
+    public void displayTransaction(String bookTitle, String borrowerName) {
+        System.out.println();
+        System.out.println(format("Transaction ID", transactionId));
+        System.out.println(format("Borrower ID", userId));
+        System.out.println(format("Borrower Name", borrowerName));
+        System.out.println(format("Book ID", bookId));
+        System.out.println(format("Book Title", bookTitle));
+        System.out.println(format("Borrow Date", borrowDate.format(DATE_FORMAT)));
+        System.out.println(format("Due Date", dueDate.format(DATE_FORMAT)));
+        System.out.println(format("Return Date",
+                returnDate == null ? "Not yet returned" : returnDate.format(DATE_FORMAT)));
+        System.out.println(format("Status",
+                isReturned() ? "Returned" : (isOverdue() ? "Overdue" : "Borrowed")));
+    }
+
+    private static String format(String label, String value) {
+        return String.format("%-14s : %s", label, value);
     }
 }
