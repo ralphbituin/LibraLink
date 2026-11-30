@@ -59,26 +59,27 @@ To develop a Java-based application that manages and simplifies the borrowing an
 | Feature | Description |
 |---|---|
 | **Book Management** | Add, update, delete, and view library book records. |
-| **Book Search** | Search for books by title, author, category, or book ID. |
-| **Book Availability** | View whether a book is available, borrowed, or overdue. |
+| **Book Search** | Search for books by title, author, category, or book ID using one keyword. |
+| **Book Availability** | View whether a book is available or borrowed; overdue returns are flagged in transaction records. |
 | **Borrowing Management** | Record and manage book borrowing transactions. |
 | **Return Management** | Record returned books and update their availability. |
-| **Borrower Management** | Store and manage student, teacher, and staff information. |
-| **Due Date Tracking** | Monitor borrowing due dates and identify overdue books. |
-| **Transaction Records** | Keep organized records of borrowing and returning activities. |
+| **Borrower Management** | Store and manage student, teacher, staff, and librarian information. |
+| **Due Date Tracking** | Apply a 7-day loan period and mark unreturned books as overdue. |
+| **Transaction Records** | Keep organized records of borrowing and returning activities with borrower and book names. |
+| **Input Validation** | Reject empty input, non-numeric choices, and out-of-range values; ask again instead of crashing. |
 | **User-Friendly Interface** | Simple and easy-to-use console interface for librarians and library users. |
 
 ## 🧠 OOP Concepts Applied
 
 | OOP Concept | How It Is Used |
 |---|---|
-| **Classes and Objects** | Classes represent important parts of the system such as `Book`, `User`, `Transaction`, and `Library`. Objects represent individual books, users, and transactions. |
-| **Methods** | Perform specific actions such as `borrowBook()`, `returnBook()`, `searchBook()`, `addBook()`, and `displayBooks()`. |
+| **Classes and Objects** | Classes represent important parts of the system such as `book`, `user`, `transaction`, and `library`. Objects represent individual books, users, and transactions. |
+| **Methods** | Perform specific actions such as `borrowBook()`, `returnBook()`, `searchBooks()`, `addBook()`, and `displayTransactions()`. |
 | **Encapsulation** | Book information and borrower details are kept `private`, accessed through getters and setters. |
-| **Inheritance** | A general `User` class is inherited by user types such as `Student`, `Teacher`, and `Librarian`, sharing common properties and behaviors. |
-| **Polymorphism** | Different user types have their own versions of methods such as `displayUserInfo()`. |
-| **Abstraction** | Abstract classes or methods define common functions (e.g., borrowing and returning) while hiding implementation details. |
-| **Exception Handling** | Errors are handled with exceptions and validation checks, such as rejecting a duplicate book ID (`IllegalArgumentException`) and blocking the deletion of a book that is currently borrowed. |
+| **Inheritance** | The abstract `user` class is extended by `Student`, `Teacher`, `Staff`, and `Librarian`, sharing common properties and behaviors. |
+| **Polymorphism** | Each user type overrides `getRole()`, so `displayUserInfo()` prints the correct role for the actual object. |
+| **Abstraction** | The abstract `user` class defines common user data and declares `getRole()` without providing an implementation. |
+| **Exception Handling** | Validation errors use `IllegalArgumentException` (duplicate IDs, unknown borrowers/books) and `IllegalStateException` (borrowing an unavailable book, no active borrowing record). The `errorhandler` utility handles invalid console input. |
 | **Arrays / Data Handling** | Lists (`ArrayList`) store and manage the collections of books, users, and transactions. |
 
 ## 🗂️ Project Structure
@@ -102,12 +103,13 @@ LibraLink/
 
 | Class | Purpose | Main Attributes | Main Methods |
 |---|---|---|---|
-| **LibraLink** | Main class. Starts the program and displays the main menu. | – | `main()` |
-| **Book** | Represents a library book and manages its information and availability. | `bookId`, `title`, `author`, `category`, `status` | `addBook()`, `updateBook()`, `deleteBook()`, `displayBook()`, `checkAvailability()` |
-| **Transaction** | Records and manages book borrowing and returning activities. | `transactionId`, `bookId`, `userId`, `borrowDate`, `dueDate`, `returnDate`, `status` | `createTransaction()`, `returnBook()`, `checkDueDate()`, `displayTransaction()` |
-| **User** | Represents students, teachers, staff, and librarians who use the system. | `userId`, `name`, `role`, `contactInfo` | `displayUserInfo()`, `borrowBook()`, `returnBook()`, `manageBooks()` |
-| **Library** | Manages the collection of books, users, and transactions. Sets a 7-day loan period. | `books`, `users`, `transactions`, `nextTransactionNumber`, `LOAN_PERIOD_DAYS` | `addBook()`, `findBook()`, `deleteBook()` |
-| **ErrorHandler** | Utility class for error handling and input validation. | – | Error handling and validation methods |
+| **LibraLink** | Main class. Starts the program, seeds sample data, and displays the menus. | – | `main()`, `bookMenu()`, `searchBooks()`, `borrowBook()`, `returnBook()`, `borrowerMenu()` |
+| **book** | Represents a library book and manages its information and availability. | `bookId`, `title`, `author`, `category`, `available` | `getBookId()`, `getTitle()`, `isAvailable()`, `setTitle()`, `setAvailable()`, `displayBook()` |
+| **transaction** | Records a single borrow/return activity and computes overdue status. | `transactionId`, `bookId`, `userId`, `borrowDate`, `dueDate`, `returnDate` | `getTransactionId()`, `getBookId()`, `getUserId()`, `markReturned()`, `isReturned()`, `isOverdue()`, `getDaysOverdue()`, `displayTransaction()` |
+| **user** (abstract) | Base class for everyone who uses the system. | `userId`, `name`, `contactInfo` | `getUserId()`, `getName()`, `getRole()` *(abstract)*, `displayUserInfo()` |
+| ↳ **Student / Teacher / Staff / Librarian** | Concrete user types stored as nested static classes inside `user`. | Inherited from `user` | Each overrides `getRole()` |
+| **library** | Manages the collections of books, users, and transactions. Sets a 7-day loan period. | `books`, `users`, `transactions`, `nextTransactionNumber`, `LOAN_PERIOD_DAYS` | `addBook()`, `findBook()`, `deleteBook()`, `displayBooks()`, `searchBooks()`, `addUser()`, `findUser()`, `displayUsers()`, `borrowBook()`, `returnBook()`, `displayTransactions()` |
+| **errorhandler** | Utility class for console input and consistent messages. | – | `readText()`, `readInt()`, `readInt(min, max)`, `error()`, `success()` |
 
 ## 🔄 Program Flow
 
@@ -121,26 +123,26 @@ Select Operation
   │     Add / Update / Delete / View Book → Validate Input → Display Result
   │
   ├── Search Book
-  │     Enter Title / Author / Category / Book ID → Search Records
+  │     Enter Keyword → Search Book ID / Title / Author / Category
   │     → Display Book Details and Availability
   │
   ├── Borrow Book
-  │     Enter Borrower Information → Enter Book ID → Check Book Availability
+  │     Enter Borrower ID → Enter Book ID → Check Book Availability
   │     ├── Not available → Display "Book Not Available"
-  │     └── Available → Record Borrowing Transaction → Set Due Date
+  │     └── Available → Record Borrowing Transaction → Set Due Date (7 days)
   │                    → Update Book Status → Display Confirmation
   │
   ├── Return Book
-  │     Enter Book ID / Borrower Information → Validate Borrowing Record
-  │     → Check Due Date → Record Return → Update Book Availability
-  │     → Display Return Confirmation
+  │     Enter Borrower ID + Book ID → Find Active Borrowing Record
+  │     → Record Return Date → Update Book Availability
+  │     → Display Return Confirmation (and late days, if overdue)
   │
   ├── Borrower Management
-  │     Add / Update / View Borrower → Validate Input → Display Result
+  │     Add / View / Search Borrower → Validate Input → Display Result
   │
   └── View Transactions
         Display Borrowing and Returning Records
-        → Check Due Dates / Overdue Books → Display Results
+        → Show Status per Transaction (Borrowed / Returned / Overdue)
   ↓
 Return to Main Menu
   ↓
@@ -175,13 +177,13 @@ Enter your choice:
                SEARCH BOOK
 ----------------------------------------
 Enter book title, author, category,
-or book ID: Object-Oriented Programming
+or book ID: Java
 
 Search Results:
 
-Book ID  : B001
-Title    : Object-Oriented Programming
-Author   : Robert Lafore
+Book ID  : B003
+Title    : Introduction to Java
+Author   : Herbert Schildt
 Category : Programming
 Status   : Available
 
@@ -200,11 +202,11 @@ Enter Book ID: B001
 
 Checking book availability...
 
-Book: Object-Oriented Programming
+Book: Noli Me Tangere
 Status: Available
 
-Borrow Date: 10/08/2026
-Due Date   : 10/15/2026
+Borrow Date: 11/30/2026
+Due Date   : 12/07/2026
 
 Borrowing successful!
 Transaction recorded successfully.
@@ -224,7 +226,7 @@ Enter Borrower ID: U001
 Enter Book ID: B001
 
 Transaction found.
-Book: Object-Oriented Programming
+Book: Noli Me Tangere
 Borrower: Juan Dela Cruz
 
 Checking due date...
@@ -247,10 +249,10 @@ Transaction ID : T001
 Borrower ID    : U001
 Borrower Name  : Juan Dela Cruz
 Book ID        : B001
-Book Title     : Object-Oriented Programming
-Borrow Date    : 10/08/2026
-Due Date       : 10/15/2026
-Return Date    : 10/12/2026
+Book Title     : Noli Me Tangere
+Borrow Date    : 11/30/2026
+Due Date       : 12/07/2026
+Return Date    : 12/03/2026
 Status         : Returned
 
 ========================================
@@ -276,6 +278,19 @@ cd LibraLink
 2. Open `src/LibraLink.java`.
 3. Click **Run** above the `main` method (or press `F5`).
 4. Use the menu numbers in the terminal to interact with the system.
+
+### 3. Run from the terminal
+From the project root:
+```bash
+javac -d out src/LibraLink.java src/classes/book.java src/classes/library.java src/classes/transaction.java src/classes/user.java src/util/errorhandler.java
+java -cp out src.LibraLink
+```
+
+Compiled files go to `out/`, which is excluded by `.gitignore`.
+
+> **Try it right away:** the program starts with sample books (`B001`–`B004`) and users (`U001`–`U004`), so you can search, borrow, and return without adding records first.
+>
+> Invalid input (empty text, letters for menu numbers, or out-of-range choices) is rejected and the program asks again.
 
 ## 📅 Development Schedule
 
