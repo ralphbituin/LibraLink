@@ -2,6 +2,7 @@ package src;
 
 import src.classes.*;
 import src.classes.user.*;
+import src.util.errorhandler;
 import java.util.List;
 import java.util.Scanner;
 
@@ -27,7 +28,7 @@ public class LibraLink {
             System.out.println("7. View Overdue Books");
             System.out.println("0. Exit");
 
-            int choice = readInt("Enter choice: ");
+            int choice = readInt("Enter choice: ", 0, 7);
             switch (choice) {
                 case 1: bookMenu(); break;
                 case 2: searchBooks(); break;
@@ -66,7 +67,7 @@ public class LibraLink {
             System.out.println("3. Delete Book");
             System.out.println("4. View All Books");
             System.out.println("0. Back");
-            int choice = readInt("Enter choice: ");
+            int choice = readInt("Enter choice: ", 0, 4);
 
             switch (choice) {
                 case 1:
@@ -114,7 +115,7 @@ public class LibraLink {
         System.out.println("2. Search by Title");
         System.out.println("3. Search by Author");
         System.out.println("4. Search by Category");
-        int choice = readInt("Choose search type: ");
+        int choice = readInt("Choose search type: ", 1, 4);
         String keyword = readText("Enter search keyword: ");
         List<book> results = library.searchBooks(choice, keyword);
 
@@ -150,7 +151,7 @@ public class LibraLink {
             System.out.println("Borrower: " + user.getName());
             System.out.println("Due date: " + transaction.getDueDate());
         } catch (IllegalStateException ex) {
-            System.out.println(ex.getMessage());
+            errorhandler.error(ex.getMessage());
         }
     }
 
@@ -169,7 +170,7 @@ public class LibraLink {
                 System.out.println("Returned on or before the due date.");
             }
         } catch (IllegalArgumentException | IllegalStateException ex) {
-            System.out.println(ex.getMessage());
+            errorhandler.error(ex.getMessage());
         }
     }
 
@@ -181,7 +182,7 @@ public class LibraLink {
             System.out.println("2. View All Users");
             System.out.println("3. Search User by ID");
             System.out.println("0. Back");
-            int choice = readInt("Enter choice: ");
+            int choice = readInt("Enter choice: ", 0, 3);
 
             switch (choice) {
                 case 1:
@@ -193,21 +194,16 @@ public class LibraLink {
                     String name = readText("Full name: ");
                     String contact = readText("Contact information: ");
                     System.out.println("Role: 1. Student  2. Teacher  3. Staff  4. Librarian");
-                    int role = readInt("Choose role: ");
-                    user user = null;
+                    int role = readInt("Choose role: ", 1, 4);
+                    user user;
                     switch (role) {
                         case 1: user = new Student(id, name, contact); break;
                         case 2: user = new Teacher(id, name, contact); break;
                         case 3: user = new Staff(id, name, contact); break;
-                        case 4: user = new Librarian(id, name, contact); break;
-                        default:
-                            System.out.println("Invalid role. User was not added.");
-                            break;
+                        default: user = new Librarian(id, name, contact); break;
                     }
-                    if (role >= 1 && role <= 4) {
-                        library.addUser(user);
-                        System.out.println("User added successfully.");
-                    }
+                    library.addUser(user);
+                    System.out.println("User added successfully.");
                     break;
                 case 2:
                     library.displayUsers();
@@ -224,19 +220,14 @@ public class LibraLink {
     }
 
     private static String readText(String prompt) {
-        System.out.print(prompt);
-        return input.nextLine().trim();
+        return errorhandler.readText(input, prompt);
     }
 
     private static int readInt(String prompt) {
-        while (true) {
-            System.out.print(prompt);
-            String value = input.nextLine().trim();
-            try {
-                return Integer.parseInt(value);
-            } catch (NumberFormatException ex) {
-                System.out.println("Please enter a valid whole number.");
-            }
-        }
+        return errorhandler.readInt(input, prompt);
+    }
+
+    private static int readInt(String prompt, int min, int max) {
+        return errorhandler.readInt(input, prompt, min, max);
     }
 }
